@@ -1,0 +1,523 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Dhiraj J S · Flight Log (WebGPU)</title>
+<meta name="description" content="Dhiraj J S: ECE student, Vice Captain of the Ignite Knights autonomous drone team, CTO of Aura Project Labs. Fly a drone over a 3D island to explore his work, or read the classic view.">
+<meta property="og:title" content="Dhiraj J S · Flight Log">
+<meta property="og:description" content="A playable 3D portfolio. Fly a drone between seven landing pads to explore UAV work, projects, RF and space, awards and more.">
+<meta property="og:type" content="website">
+<meta name="theme-color" content="#ece7dc">
+<meta name="color-scheme" content="only light">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' fill='%23ece7dc'/%3E%3Cpath d='M20 20l24 24M44 20L20 44' stroke='%2315140f' stroke-width='5'/%3E%3Cg fill='none' stroke='%23ff4a1c' stroke-width='4'%3E%3Ccircle cx='18' cy='18' r='9'/%3E%3Ccircle cx='46' cy='18' r='9'/%3E%3Ccircle cx='18' cy='46' r='9'/%3E%3Ccircle cx='46' cy='46' r='9'/%3E%3C/g%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,400..900&family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans:wght@400;500;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="style.css?v=8">
+<script type="importmap">
+{ "imports": {
+  "three": "https://cdn.jsdelivr.net/npm/three@0.187.0/build/three.webgpu.min.js",
+  "three/webgpu": "https://cdn.jsdelivr.net/npm/three@0.187.0/build/three.webgpu.min.js",
+  "three/tsl": "https://cdn.jsdelivr.net/npm/three@0.187.0/build/three.tsl.js",
+  "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.187.0/examples/jsm/",
+  "rapier": "https://cdn.jsdelivr.net/npm/@dimforge/rapier3d-compat@0.19.3/rapier.mjs"
+} }
+</script>
+</head>
+<body data-mode="classic">
+
+<div id="curtain" class="curtain" aria-hidden="true"><span>FLIGHT LOG</span></div>
+
+<!-- ======================= GAME ======================= -->
+<div id="game" aria-label="Flight Log, a 3D drone game">
+  <canvas id="world" aria-label="3D world. W and S for thrust, A and D to turn, Space to land on a pad."></canvas>
+
+  <div id="hud" hidden>
+    <div class="compass" aria-hidden="true"><div class="compass-strip" id="compassStrip"></div><i></i><b id="hdg">000</b></div>
+    <div class="readouts" aria-hidden="true">
+      <div><span>ALT</span><b id="rAlt">0</b><em>m</em></div>
+      <div><span>SPD</span><b id="rSpd">0</b><em>m/s</em></div>
+      <div><span>WPT</span><b id="rWp">0/7</b></div>
+      <div><span>SIG</span><b id="rSig">0/24</b></div>
+      <div><span>ACH</span><b id="rEgg">0/13</b></div>
+      <div><span>MODE</span><b id="rMode">LOITER</b></div>
+    </div>
+    <div id="race" hidden></div>
+    <button type="button" class="btn btn-plate logbtn" id="menuBtn" title="Controls, achievements and settings (P)">Menu <kbd>P</kbd></button>
+    <button type="button" class="modechip" id="modeBtn" title="Switch flight mode (M)"><kbd>M</kbd><span><b id="modeName">Easy</b><em>mode · press M to switch</em></span></button>
+    <button type="button" class="btn btn-plate skip" data-action="classic">Skip game <span>→ Classic view</span></button>
+    <div id="labels" aria-hidden="true"></div>
+    <nav id="missions" aria-label="Waypoints (select to auto-fly)"></nav>
+    <canvas id="radar" width="260" height="260" aria-hidden="true"></canvas>
+    <button type="button" id="landBtn" class="btn" hidden></button>
+    <p class="hint" id="hint"><kbd>W</kbd><kbd>S</kbd> thrust <kbd>A</kbd><kbd>D</kbd> turn <kbd>Space</kbd> land</p>
+    <div id="joy" aria-hidden="true"><i></i></div>
+    <div id="mazeHud" hidden>
+      <p class="eyebrow">Line follower · 16 sensors</p>
+      <div class="sens" id="mzSens"></div>
+      <p class="mz-phase" id="mzPhase"></p>
+      <p class="mz-path" id="mzPath"></p>
+    </div>
+  </div>
+  <div id="mist" aria-hidden="true"></div>
+  <div id="flash" aria-hidden="true"></div>
+  <div id="toast" role="status" aria-live="polite"></div>
+
+  <div id="boot">
+    <div class="boot-sheet">
+      <p class="eyebrow">Playable portfolio · Dhiraj J S · WebGPU edition</p>
+      <h1><span>Flight</span> <span>Log</span></h1>
+      <p class="boot-lead">Seven landing pads on one small island. Each pad holds a part of my work in drones, electronics and radio. Fly there and land.</p>
+      <ul class="preflight" aria-hidden="true">
+        <li><span>GPS lock, 14 satellites</span><b>OK</b></li>
+        <li><span>Compass calibrated</span><b>OK</b></li>
+        <li><span>Geofence set, radius 285 m</span><b>OK</b></li>
+        <li><span>Battery 16.8 V</span><b>OK</b></li>
+        <li id="bootWorld"><span>Loading terrain</span><b>…</b></li>
+      </ul>
+      <div class="boot-actions">
+        <button type="button" class="btn" id="startBtn" disabled>Arm &amp; take off</button>
+        <button type="button" class="btn btn-line" data-action="classic">Skip game → Classic view</button>
+        <button type="button" class="btn btn-line" id="bootControls">Controls</button>
+      </div>
+      <p class="boot-keys"><b>Fly</b> W S, A D, or drag · <b>Land</b> Space · <b>Arm</b> R · <b>Look</b> I J K L · <b>Menu</b> P<br><b>Modes</b> M cycles Easy, Pilot and Acro · <b>Gamepad</b> Mode 2 sticks · sound on</p>
+    </div>
+  </div>
+
+  <section id="e404" hidden>
+    <h2>404</h2>
+    <div class="sec-body">
+      <p><b>Waypoint not found.</b> And yet here you are.</p>
+      <p>404 is my favourite number, and it stuck: friends call me the 404 guy. This islet is not in the waypoint index, so you found it the honest way, by flying off the map.</p>
+      <h3>Other things that are not listed</h3>
+      <ul>
+        <li>A timed Gate Run circles the island. Fly through the first ring to start it.</li>
+        <li>South of the Build Workshop is a line maze. Drive the robot yourself, or press X and watch it explore, reduce the dead ends and replay the shortest path, the way my Techfest robot did.</li>
+        <li>Near the Drone Hangar a payload hangs ready on a real rope. Carry it to a target and let go.</li>
+        <li>There is a drone-soccer pitch in the south-east, and crate stacks begging to be knocked over.</li>
+        <li>Acro mode has no self-levelling. Flip it and fly on for an achievement. Pilot modes stop at 404 m.</li>
+      </ul>
+      <p class="muted">P opens the menu with every control. H returns home.</p>
+    </div>
+  </section>
+
+  <div id="menu" role="dialog" aria-labelledby="menuTitle" hidden>
+    <div class="menu-sheet">
+      <header>
+        <h2 id="menuTitle">Paused</h2>
+        <nav class="menu-tabs" aria-label="Menu sections">
+          <button type="button" data-tab="controls">Controls</button>
+          <button type="button" data-tab="ach">Achievements</button>
+          <button type="button" data-tab="settings">Settings</button>
+        </nav>
+        <button type="button" id="menuClose" aria-label="Close menu"><span></span></button>
+      </header>
+      <div class="menu-body">
+        <section class="tab" id="tab-controls">
+          <div class="ctl-grid">
+            <div>
+              <h3>Keyboard</h3>
+              <table class="keys">
+                <tr><th colspan="2">Easy mode (Loiter)</th></tr>
+                <tr><td><kbd>W</kbd><kbd>S</kbd> or <kbd>↑</kbd><kbd>↓</kbd></td><td>Forward, back</td></tr>
+                <tr><td><kbd>A</kbd><kbd>D</kbd> or <kbd>←</kbd><kbd>→</kbd></td><td>Turn</td></tr>
+                <tr><td><kbd>Q</kbd><kbd>E</kbd></td><td>Slide left, right</td></tr>
+                <tr><th colspan="2">Pilot (Alt Hold) and Acro</th></tr>
+                <tr><td><kbd>W</kbd><kbd>S</kbd></td><td>Throttle: climb, descend</td></tr>
+                <tr><td><kbd>A</kbd><kbd>D</kbd></td><td>Yaw</td></tr>
+                <tr><td><kbd>↑</kbd><kbd>↓</kbd></td><td>Pitch</td></tr>
+                <tr><td><kbd>←</kbd><kbd>→</kbd></td><td>Roll</td></tr>
+                <tr><th colspan="2">Everything else</th></tr>
+                <tr><td><kbd>I</kbd><kbd>J</kbd><kbd>K</kbd><kbd>L</kbd></td><td>Look around (camera only)</td></tr>
+                <tr><td><kbd>R</kbd></td><td>Arm or disarm motors</td></tr>
+                <tr><td><kbd>M</kbd></td><td>Flight mode: Easy, Pilot, Acro</td></tr>
+                <tr><td><kbd>Space</kbd></td><td>Land, pick up, release, open</td></tr>
+                <tr><td><kbd>H</kbd></td><td>Return to Home Base</td></tr>
+                <tr><td><kbd>X</kbd></td><td>Maze: let the robot solve it</td></tr>
+                <tr><td><kbd>Esc</kbd></td><td>Take off, leave the maze, close</td></tr>
+                <tr><td><kbd>G</kbd> <kbd>N</kbd> <kbd>P</kbd></td><td>Graphics, sound, this menu</td></tr>
+              </table>
+            </div>
+            <div>
+              <h3>Gamepad <small>Mode 2</small></h3>
+              <table class="keys">
+                <tr><th colspan="2">Sticks</th></tr>
+                <tr><td>Left stick ↕</td><td>Throttle (Pilot, Acro) · forward (Easy)</td></tr>
+                <tr><td>Left stick ↔</td><td>Yaw</td></tr>
+                <tr><td>Right stick ↕</td><td>Pitch (Pilot, Acro) · look up, down (Easy)</td></tr>
+                <tr><td>Right stick ↔</td><td>Roll (Pilot, Acro) · look around (Easy)</td></tr>
+                <tr><td>D-pad</td><td>Look around (camera only)</td></tr>
+                <tr><th colspan="2">Buttons</th></tr>
+                <tr><td><kbd>A</kbd> / ✕</td><td>Land, pick up, release, open</td></tr>
+                <tr><td><kbd>B</kbd> / ○</td><td>Take off, leave the maze</td></tr>
+                <tr><td><kbd>X</kbd> / □</td><td>Return home · maze solver</td></tr>
+                <tr><td><kbd>Y</kbd> / △</td><td>Flight mode</td></tr>
+                <tr><td><kbd>Start</kbd></td><td>Arm or disarm</td></tr>
+                <tr><td><kbd>Select</kbd></td><td>This menu</td></tr>
+              </table>
+              <p class="pad-state" id="padState">No gamepad detected. Plug one in and press a button.</p>
+              <h3>Touch</h3>
+              <p class="muted">Drag anywhere to fly. Tap a waypoint number to auto-fly there. Use the big button for actions.</p>
+            </div>
+          </div>
+        </section>
+        <section class="tab" id="tab-ach" hidden>
+          <p class="eyebrow" id="achCount"></p>
+          <ul id="achList"></ul>
+        </section>
+        <section class="tab" id="tab-settings" hidden>
+          <h3>Graphics <kbd>G</kbd></h3>
+          <div class="seg" id="gfx"><button type="button" data-q="ultra">Ultra</button><button type="button" data-q="high">High</button><button type="button" data-q="medium">Medium</button><button type="button" data-q="low">Low</button></div>
+          <p class="muted">Ultra adds ambient occlusion and the full 150,000 grass blades. Resolution adapts by itself if frames run slow.</p>
+          <h3>Sound <kbd>N</kbd></h3>
+          <div class="seg" id="snd"><button type="button" data-s="on">On</button><button type="button" data-s="off">Off</button></div>
+          <h3>Ground-station voice</h3>
+          <div class="seg" id="voc"><button type="button" data-s="on">On</button><button type="button" data-s="off">Off</button></div>
+          <p class="muted">Spoken call-outs for arming and mode changes, like a ground station.</p>
+        </section>
+      </div>
+      <footer><button type="button" class="btn" id="menuResume">Resume</button></footer>
+    </div>
+  </div>
+
+  <aside id="panel" role="dialog" aria-labelledby="panelTitle" hidden>
+    <header>
+      <p class="eyebrow" id="panelPad"></p>
+      <h2 id="panelTitle"></h2>
+      <button type="button" id="panelClose" aria-label="Close and take off"><span></span></button>
+    </header>
+    <div id="panelBody" class="sec-body" tabindex="0"></div>
+    <footer>
+      <button type="button" class="btn btn-line" id="panelTakeoff">Take off</button>
+      <button type="button" class="btn" id="panelNext"></button>
+    </footer>
+  </aside>
+</div>
+
+<!-- ======================= CLASSIC VIEW (also the content source for the game) ======================= -->
+<div id="classic">
+  <header class="topbar">
+    <a class="logo" href="#top">DJS<span>/VU37DP</span></a>
+    <nav aria-label="Sections">
+      <a href="#about">About</a><a href="#uav">UAV</a><a href="#projects">Projects</a><a href="#rf">RF &amp; Space</a><a href="#achievements">Achievements</a><a href="#certs">Certifications</a><a href="#contact">Contact</a>
+    </nav>
+    <button type="button" class="btn" data-action="game">Fly it</button>
+  </header>
+
+  <main id="top">
+    <div class="hero">
+      <p class="eyebrow" data-rv>B.E. Electronics &amp; Communication Engineering · 2024–2028 · Chennai, India</p>
+      <h1 data-rv><span>Dhiraj</span> <span>J S</span></h1>
+      <svg class="hero-drone" viewBox="0 0 200 200" aria-hidden="true">
+        <g class="hd-float">
+          <path class="hd-arm" d="M52 52l96 96M148 52l-96 96"/>
+          <g class="hd-rotor"><circle cx="52" cy="52" r="30"/><path class="hd-prop" d="M24 52h56"/></g>
+          <g class="hd-rotor"><circle cx="148" cy="52" r="30"/><path class="hd-prop rev" d="M120 52h56"/></g>
+          <g class="hd-rotor"><circle cx="52" cy="148" r="30"/><path class="hd-prop rev" d="M24 148h56"/></g>
+          <g class="hd-rotor"><circle cx="148" cy="148" r="30"/><path class="hd-prop" d="M120 148h56"/></g>
+          <rect class="hd-body" x="80" y="74" width="40" height="52" rx="4"/>
+          <circle class="hd-eye" cx="100" cy="84" r="5"/>
+        </g>
+      </svg>
+      <p class="lead" data-rv>I build things that fly, roll and transmit. Vice Captain of the Ignite Knights autonomous drone team, CTO and co-founder of Aura Project Labs, licensed radio amateur.</p>
+      <p class="links" data-rv>
+        <a class="btn" href="mailto:jsdhiraj2007@gmail.com">Email me</a>
+        <a class="btn btn-line" href="https://github.com/DHIRAJ-J-S" target="_blank" rel="noopener">GitHub</a>
+        <a class="btn btn-line" href="https://www.linkedin.com/in/dhiraj-j-s-404c" target="_blank" rel="noopener">LinkedIn</a>
+      </p>
+      <dl class="hero-stats" data-rv>
+        <div><dt data-count="7.92" data-dec="2">7.92</dt><dd>CGPA out of 10</dd></div>
+        <div><dt><small>Top</small> <span data-count="7">7</span></dt><dd>nationally, SAE ADDC 2026</dd></div>
+        <div><dt><span data-count="300">300</span><small>/300</small></dt><dd>vision detections in stress tests</dd></div>
+        <div><dt data-count="12">12</dt><dd>course certificates</dd></div>
+      </dl>
+    </div>
+    <div class="marquee" aria-hidden="true"><div>
+      <span>SAE ADDC Top 7</span><span>AeroTHON 2026 Phase 1</span><span>ARISS SSTV Award</span><span>Call sign VU37DP</span><span>Young Scientist Award</span><span>IEEE Best Student Volunteer</span><span>Techfest Meshmerize 4th</span>
+      <span>SAE ADDC Top 7</span><span>AeroTHON 2026 Phase 1</span><span>ARISS SSTV Award</span><span>Call sign VU37DP</span><span>Young Scientist Award</span><span>IEEE Best Student Volunteer</span><span>Techfest Meshmerize 4th</span>
+    </div></div>
+
+    <!-- ABOUT -->
+    <section class="sec" id="about">
+      <h2>About</h2>
+      <div class="sec-body">
+        <p>I am a third-year Electronics and Communication Engineering student at Sri Sai Ram Institute of Technology, Chennai, and a hands-on tinkerer: when something breaks I open it up and try to fix it myself, and I learn best by building. My work spans autonomous drones, embedded systems and IoT, competition robotics, power electronics, RF and software-defined radio, and assistive technology.</p>
+        <ul class="chips">
+          <li><b>7.92</b> CGPA</li>
+          <li><b>Top 7</b> SAE ADDC 2026</li>
+          <li><b>VU37DP</b> ham call sign</li>
+          <li><b>CTO</b> Aura Project Labs</li>
+        </ul>
+
+        <h3>Education</h3>
+        <div class="item">
+          <div class="item-h"><strong>Sri Sai Ram Institute of Technology (Autonomous), Chennai</strong><span>2024 – 2028</span></div>
+          <p>B.E. Electronics and Communication Engineering · CGPA 7.92 / 10</p>
+        </div>
+        <div class="item">
+          <div class="item-h"><strong>St. Joseph's Matriculation Hr. Sec. School, Poonamallee</strong><span>2012 – 2024</span></div>
+          <p>Class XII, Tamil Nadu State Board: 86.7% (Computer Science 100/100) · Class X: 96.4%</p>
+        </div>
+
+        <h3>Experience</h3>
+        <div class="item">
+          <div class="item-h"><strong>CTO &amp; Co-founder, Aura Project Labs</strong><span>Jan 2026 – Present</span></div>
+          <ul>
+            <li>Co-founded, with school friends, a student engineering studio (<a href="https://auraprojectlabs.in" target="_blank" rel="noopener">auraprojectlabs.in</a>) that builds robotics, automation and IoT prototypes and gives free guidance to students.</li>
+            <li>Lead development from requirements and feasibility to a tested prototype, delivered with circuit diagrams, commented source code, documentation and a demo.</li>
+            <li>Built an ESP32-based quadcopter running Betaflight.</li>
+          </ul>
+        </div>
+        <div class="item">
+          <div class="item-h"><strong>Vice Captain, Ignite Knights autonomous drone team</strong><span>2024 – Present</span></div>
+          <p>Electronics, hardware integration and autonomy software for competition UAVs. Details at the Drone Hangar.</p>
+        </div>
+
+        <h3>Skills</h3>
+        <dl class="kv">
+          <dt>Programming</dt><dd>C, C++, Python (intermediate) · Verilog HDL (basic) · OpenCV, MediaPipe, NumPy · Kotlin for Android · HTML/JavaScript</dd>
+          <dt>Drones</dt><dd>ArduPilot, Betaflight, CUAV X7+, Mission Planner, MAVLink, Raspberry Pi 5 companion computing</dd>
+          <dt>Embedded &amp; IoT</dt><dd>Arduino, ESP32, Raspberry Pi 4/5, Teensy 4.1, Embedded C/C++, sensor interfacing, MQTT, PID and motor control</dd>
+          <dt>Hardware</dt><dd>Soldering, wiring harnesses, prototyping, power electronics, battery systems, antenna fabrication, 3D printing, electronics repair</dd>
+          <dt>RF</dt><dd>Amateur radio, RTL-SDR, SDR++, GNU Radio, Gpredict, satellite and SSTV image decoding</dd>
+          <dt>Languages</dt><dd>English (full professional), Tamil (native)</dd>
+        </dl>
+        <p class="muted">Interests: taking apart and repairing electronics, amateur radio and satellite tracking, drones, building Android apps. Currently building a foundation in VLSI design.</p>
+      </div>
+    </section>
+
+    <!-- UAV -->
+    <section class="sec" id="uav">
+      <h2>UAV Work</h2>
+      <div class="sec-body">
+        <p>As <strong>Vice Captain of Ignite Knights</strong>, the autonomous drone team at Sri Sai Ram Institute of Technology, I am responsible for electronics, hardware integration and autonomy software across two seasons of SAE events.</p>
+        <ul class="chips">
+          <li><b>Top 9</b> SAE ADDC 2025</li>
+          <li><b>Top 7</b> SAE ADDC 2026</li>
+          <li><b>Phase 1</b> AeroTHON 2026 cleared</li>
+        </ul>
+
+        <div class="item">
+          <div class="item-h"><strong>SAE AeroTHON 2026 · autonomous search-and-delivery quadcopter</strong><span>Cleared Phase 1</span></div>
+          <ul>
+            <li><b>Electronics and integration</b> on a 1.9 kg quadcopter (CUAV X7+, ArduCopter, Raspberry Pi 5): powered the Pi from a 5 V / 5 A buck, linked it to the flight controller over UART MAVLink, built the SIYI A8 Mini camera cable (1080p RTSP at about 28 fps over Ethernet) and integrated a TFmini-S lidar on UART at 100 Hz.</li>
+            <li><b>Python autonomy software</b> on the Pi: mission state machine over MAVLink, OpenCV pattern matching with perspective warp and image registration (300/300 detections in stress tests), lawnmower search with image-to-ground projection, red-zone escape, and lidar gap-finding through obstacle corridors.</li>
+            <li><b>Mission Planner set-up</b>: flight modes (Loiter / Guided / RTL), geofence, battery and GCS failsafes; validated full missions in Mission Planner SITL; built a web field-setup ground station for geofence and mission upload with parameter readback.</li>
+          </ul>
+        </div>
+        <div class="item">
+          <div class="item-h"><strong>SAE Autonomous Drone Development Challenge</strong><span>2025 &amp; 2026</span></div>
+          <ul>
+            <li>Built, wired and tuned an ArduPilot delivery drone on a CUAV X7+: sensor and radio calibration, flight modes, PID gains, and autonomous waypoint missions.</li>
+            <li>Top 9, then Top 7 nationally. Received the SAE Consistent Performer Award.</li>
+          </ul>
+        </div>
+        <div class="item">
+          <div class="item-h"><strong>ESP32 Betaflight quadcopter</strong><span>Aura Project Labs</span></div>
+          <p>Built a small ESP32-based quad running Betaflight.</p>
+        </div>
+        <div class="item">
+          <div class="item-h"><strong>UAV internship</strong><span>Daloft Aerospace</span></div>
+          <p>Selected for a UAV internship at Daloft Aerospace.</p>
+        </div>
+        <ul class="tags"><li>ArduPilot</li><li>Mission Planner</li><li>CUAV X7+</li><li>MAVLink</li><li>Raspberry Pi 5</li><li>OpenCV</li><li>TFmini-S lidar</li><li>SIYI A8 Mini</li><li>SITL</li><li>Betaflight</li></ul>
+      </div>
+    </section>
+
+    <!-- PROJECTS -->
+    <section class="sec" id="projects">
+      <h2>Projects</h2>
+      <div class="sec-body">
+        <div class="item">
+          <div class="item-h"><strong>EyeKey · webcam-based assistive eye tracking</strong><span>Team lead · 2026 – Present</span></div>
+          <ul>
+            <li>A low-cost, hands-free way for people with severe motor impairment to talk, type and use a computer or phone with only a webcam, instead of IR eye trackers costing USD 5,000–15,000.</li>
+            <li>Gaze pipeline in Python with MediaPipe (478-point face landmarks, iris tracking), a WebSocket server and a browser interface with quick-speak phrases, predictive keyboard, yes/no, pain scale and help alarm.</li>
+            <li>A 45-second hands-free calibration with head-movement compensation cut mean gaze error from <b>214 px to 71 px</b> on recorded webcam data at 1920 × 1080.</li>
+            <li>Runs at 30 fps on a laptop CPU (16.6 ms per frame); Raspberry Pi + tablet build; IEEE work-in-progress paper in preparation.</li>
+          </ul>
+          <ul class="tags"><li>Python</li><li>MediaPipe</li><li>OpenCV</li><li>Raspberry Pi</li></ul>
+        </div>
+        <div class="item">
+          <div class="item-h"><strong>Autonomous maze-solving line follower</strong><span>4th, Meshmerize zonal · IIT Bombay Techfest</span></div>
+          <ul>
+            <li>A 600 MHz Teensy 4.1 robot that explores a maze, computes the shortest path by dead-end reduction and replays it.</li>
+            <li>16-sensor weighted-centroid PID loop tuned over 13 iterations, with encoder-based 90° / 180° turns.</li>
+          </ul>
+          <ul class="tags"><li>Teensy 4.1</li><li>16-IR array</li><li>PID</li></ul>
+        </div>
+        <div class="item">
+          <div class="item-h"><strong>AURA · assistive utility robot</strong><span>5th, EmpowerTech hackathon · VIT Chennai</span></div>
+          <ul>
+            <li>Assistant robot for elderly and disabled users: live vitals (SpO2, heart rate, temperature), gesture and posture control with OpenCV, and home automation.</li>
+            <li>Automatic emergency pipeline from sensor threshold to Twilio SMS alert in under a minute. Built in a 24-hour hackathon.</li>
+          </ul>
+          <ul class="tags"><li>ESP32</li><li>Raspberry Pi</li><li>OpenCV</li><li>MQTT</li><li>Twilio</li></ul>
+        </div>
+        <div class="item">
+          <div class="item-h"><strong>Lumi · mobile-controlled electric vehicle</strong><span>Young Scientist Award · Sairam S2T</span></div>
+          <p>A full-scale, phone-controlled electric vehicle with custom motor control, power electronics and battery system.</p>
+        </div>
+        <div class="item">
+          <div class="item-h"><strong>Mine monitoring and hazard alert system</strong><span>ESP32 · Arduino R4 · IoT cloud</span></div>
+          <p>Real-time mine hazard monitor with cloud alerts, plus a wearable that tracks miners' heart rate and oxygen level and reports emergencies.</p>
+        </div>
+        <h3>Software</h3>
+        <div class="item">
+          <div class="item-h"><strong>MinimalSF Launcher</strong><span>Kotlin · Android</span></div>
+          <p>An Android launcher under 1 MB with type-to-launch, gestures and an inline to-do list. No ads, tracking or internet permission.</p>
+        </div>
+        <div class="item">
+          <div class="item-h"><strong>DataChat AI</strong><span>Python</span></div>
+          <p>Turns natural-language questions about a SQLite database into SQL, charts and diagrams.</p>
+        </div>
+        <div class="item">
+          <div class="item-h"><strong>EduMate Unlocker</strong><span>Kotlin · Android WebView</span></div>
+          <p>Runs the desktop-only EduMate college portal on Android devices.</p>
+        </div>
+        <p><a href="https://github.com/DHIRAJ-J-S" target="_blank" rel="noopener">More on GitHub →</a></p>
+      </div>
+    </section>
+
+    <!-- RF & SPACE -->
+    <section class="sec" id="rf">
+      <h2>RF &amp; Space</h2>
+      <div class="sec-body">
+        <ul class="chips">
+          <li><b>VU37DP</b> amateur radio call sign</li>
+          <li><b>ISS</b> SSTV images received</li>
+          <li><b>Meteor-M2 4</b> weather images decoded</li>
+        </ul>
+        <div class="item">
+          <div class="item-h"><strong>Trainee, TVET Centre – Sai Space</strong><span>Jun 2026 · 15 days</span></div>
+          <ul>
+            <li>Hands-on training in amateur (HAM) radio operation, antenna fabrication and satellite communication.</li>
+            <li>Received and decoded weather-satellite imagery from Meteor-M2 4 using RTL-SDR and SDR++, with Gpredict for pass prediction.</li>
+            <li>Received the Performer Award from the centre.</li>
+          </ul>
+        </div>
+        <div class="item">
+          <div class="item-h"><strong>SSTV from the International Space Station</strong><span>Oct 2026</span></div>
+          <p>Received SSTV Series 33 images transmitted from the ISS (2–6 Oct 2026) and was awarded <b>ARISS SSTV Award No. 331777</b>.</p>
+        </div>
+        <div class="item">
+          <div class="item-h"><strong>Amateur radio licence · VU37DP</strong><span>Sep 2026</span></div>
+          <p>Amateur Radio Station Operator Certificate, Restricted Grade, WPC Wing, Department of Telecommunications, Govt. of India. Valid until 2046.</p>
+        </div>
+        <div class="item">
+          <div class="item-h"><strong>Altair FEKO events</strong><span>Organiser · IEEE BTS</span></div>
+          <p>Organised a national-level Altair FEKO electromagnetic simulation event and an on-campus FEKO workshop for about 100 students, as Treasurer of the IEEE Broadcast Technology Society student branch.</p>
+        </div>
+        <div class="item">
+          <div class="item-h"><strong>Workshops and seminars</strong><span>2026</span></div>
+          <ul>
+            <li>Wireless Transceiver Design using GNU Radio, IEEE MTT-S Student Branch (Mar 2026)</li>
+            <li>Interference Alignment Techniques in Massive MIMO for Beyond-5G, IEEE ComSoc and BTS (Apr 2026)</li>
+          </ul>
+        </div>
+        <ul class="tags"><li>RTL-SDR</li><li>SDR++</li><li>GNU Radio</li><li>Gpredict</li><li>Antenna fabrication</li><li>SSTV</li></ul>
+      </div>
+    </section>
+
+    <!-- ACHIEVEMENTS -->
+    <section class="sec" id="achievements">
+      <h2>Achievements</h2>
+      <div class="sec-body">
+        <h3>Awards and competitions</h3>
+        <ul class="awards">
+          <li><b>SAE Autonomous Drone Development Challenge</b> Top 9 (2025) and Top 7 (2026) nationally · SAE Consistent Performer Award</li>
+          <li><b>SAE AeroTHON 2026</b> Team cleared Phase 1</li>
+          <li><b>ARISS SSTV Award No. 331777</b> Receiving SSTV images from the International Space Station (Oct 2026)</li>
+          <li><b>4th place, Meshmerize</b> Maze-solving robot, national zonal round, IIT Bombay Techfest</li>
+          <li><b>5th place, EmpowerTech</b> 24-hour hackathon, VIT Chennai (AURA robot)</li>
+          <li><b>Young Scientist Award</b> Sairam S2T, for the Lumi electric vehicle</li>
+          <li><b>Performer Award</b> TVET Centre – Sai Space (Jun 2026)</li>
+          <li><b>IEEE Best Student Volunteer Award 2025</b> Sairam IEEE, IEEE Foundation Day</li>
+          <li><b>Dr. Kalam Silicon Forge</b> Selected for Cohort 1 (20 seats) of the open-source RISC-V RTL-to-GDSII programme, Silicon Setu (Oct 2026)</li>
+          <li><b>Daloft Aerospace</b> Selected for a UAV internship</li>
+        </ul>
+        <h3>Leadership and volunteering</h3>
+        <ul>
+          <li>Vice Captain, Ignite Knights autonomous drone team</li>
+          <li>Treasurer, IEEE Broadcast Technology Society (BTS) Student Branch, Sri Sai Ram Institute of Technology</li>
+          <li>Organised a national-level Altair FEKO event and an on-campus workshop for about 100 students</li>
+          <li>NSS Captain at school; 7-day NSS Special Camp, Jamin Korattur (Nov 2022)</li>
+        </ul>
+      </div>
+    </section>
+
+    <!-- CERTIFICATIONS -->
+    <section class="sec" id="certs">
+      <h2>Certifications</h2>
+      <div class="sec-body">
+        <h3>Licence</h3>
+        <ul class="certs">
+          <li><span>Amateur Radio Station Operator Certificate (Restricted Grade), WPC Wing, DoT, Govt. of India · Call sign VU37DP</span><em>Sep 2026</em></li>
+        </ul>
+        <h3>NPTEL</h3>
+        <ul class="certs">
+          <li><span>Introduction to Internet of Things · IIT Kharagpur · 12 weeks</span><em>Elite + Gold · 90%</em></li>
+          <li><span>Biomedical Instrumentation · IIT Madras · 12 weeks</span><em>Elite + Silver · 84% · Top 5%</em></li>
+          <li><span>The Joy of Computing using Python · 12 weeks</span><em>Elite + Silver · 81%</em></li>
+          <li><span>Fundamentals of Object Oriented Programming · 12 weeks</span><em>Elite + Silver · 77%</em></li>
+          <li><span>Data Analytics with Python · 12 weeks</span><em>Elite · 70%</em></li>
+          <li><span>Technical Communication for Engineers · 4 weeks</span><em>Elite · 67%</em></li>
+          <li><span>Entrepreneurship · 12 weeks</span><em>Elite · 62%</em></li>
+          <li><span>VLSI Design Flow: RTL to GDS · IIIT Delhi · 12 weeks</span><em>Completed</em></li>
+        </ul>
+        <h3>Coursera</h3>
+        <ul class="certs">
+          <li><span>Digital Signal Processing 2: Filtering · EPFL</span><em>Sep 2026</em></li>
+          <li><span>Introduction to Data Science in Python · University of Michigan</span><em>Oct 2026</em></li>
+          <li><span>VLSI Chip Design with CPS for Industrial Applications (3-course Specialization) · L&amp;T EduTech</span><em>Oct 2026</em></li>
+          <li><span>VLSI Chip Design and Simulation with Electric VLSI EDA Tool · L&amp;T EduTech</span><em>Sep 2026</em></li>
+        </ul>
+        <h3>Other programmes</h3>
+        <ul class="certs">
+          <li><span>Wadhwani Foundation: Ignite India entrepreneurship programme with Practice Venture (42 hours) and Ignite Bootcamp (18 hours)</span><em>2025 – 2026</em></li>
+          <li><span>UNESCO MGIEP: Social Emotional Education, Knowledge to Practice (SEEK)</span><em>Nov 2025</em></li>
+        </ul>
+      </div>
+    </section>
+
+    <!-- CONTACT -->
+    <section class="sec" id="contact">
+      <h2>Contact</h2>
+      <div class="sec-body">
+        <p>Open to internships and collaborations in UAV systems, embedded electronics and RF. The fastest way to reach me is email.</p>
+        <ul class="contact">
+          <li><span>Email</span><a href="mailto:jsdhiraj2007@gmail.com">jsdhiraj2007@gmail.com</a></li>
+          <li><span>GitHub</span><a href="https://github.com/DHIRAJ-J-S" target="_blank" rel="noopener">github.com/DHIRAJ-J-S</a></li>
+          <li><span>LinkedIn</span><a href="https://www.linkedin.com/in/dhiraj-j-s-404c" target="_blank" rel="noopener">linkedin.com/in/dhiraj-j-s-404c</a></li>
+          <li><span>Studio</span><a href="https://auraprojectlabs.in" target="_blank" rel="noopener">auraprojectlabs.in</a></li>
+          <li><span>On air</span><b>VU37DP</b></li>
+          <li><span>Based in</span><b>Chennai, India</b></li>
+        </ul>
+      </div>
+    </section>
+  </main>
+
+  <footer class="foot">
+    <p class="foot-big" data-rv>Let's build something that <em>flies.</em></p>
+    <a class="foot-mail" href="mailto:jsdhiraj2007@gmail.com" data-rv>jsdhiraj2007@gmail.com <span aria-hidden="true">↗</span></a>
+    <p class="foot-meta">Dhiraj J S, the 404 guy · Chennai · VU37DP · <button type="button" class="linkbtn" data-action="game">Play the 3D version</button></p>
+  </footer>
+</div>
+
+<script src="site.js?v=8"></script>
+<script src="js/terrain.js?v=8"></script>
+<script src="js/audio.js?v=8"></script>
+<script src="js/physics.js?v=8"></script>
+<script src="js/flight.js?v=8"></script>
+<script src="js/textures.js?v=8"></script>
+<script src="js/kit.js?v=8"></script>
+<script src="js/model-drone.js?v=8"></script>
+<script src="js/nature.js?v=8"></script>
+<script src="js/places-a.js?v=8"></script>
+<script src="js/places-b.js?v=8"></script>
+<script src="js/extras.js?v=8"></script>
+<script src="js/world.js?v=8"></script>
+<script src="js/game.js?v=8"></script>
+</body>
+</html>

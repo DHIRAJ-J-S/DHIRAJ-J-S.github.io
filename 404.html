@@ -1,0 +1,48 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>404 · Waypoint not found</title>
+<meta name="robots" content="noindex">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,400..900&family=IBM+Plex+Mono:wght@400;600&display=swap" rel="stylesheet">
+<style>
+  :root{--paper:#ece7dc;--ink:#15140f;--ink-2:#55524a;--signal:#ff4a1c}
+  *{box-sizing:border-box}
+  body{margin:0;min-height:100vh;display:grid;place-items:center;padding:24px;background:var(--paper);color:var(--ink);font:400 16px/1.6 "IBM Plex Mono",ui-monospace,Consolas,monospace;overflow:hidden}
+  main{width:min(720px,100%)}
+  p{margin:0}
+  .eyebrow{font-size:12px;letter-spacing:.1em;text-transform:uppercase;color:var(--ink-2)}
+  h1{margin:8px 0 14px;font:900 clamp(110px,34vw,300px)/.8 "Archivo",Arial,sans-serif;font-stretch:125%;letter-spacing:-.04em;display:flex}
+  h1 span{display:inline-block;animation:drop .9s cubic-bezier(.2,.7,.2,1) both}
+  h1 span:nth-child(2){color:var(--signal);animation:drop .9s .1s cubic-bezier(.2,.7,.2,1) both,wobble 5s 1.2s ease-in-out infinite}
+  h1 span:nth-child(3){animation-delay:.2s}
+  @keyframes drop{from{opacity:0;transform:translateY(-60px)}}
+  @keyframes wobble{0%,100%{transform:rotate(-7deg)}50%{transform:rotate(7deg)}}
+  .lead{max-width:44ch;color:var(--ink-2)}
+  .lead b{color:var(--ink)}
+  a{display:inline-flex;align-items:center;min-height:46px;margin-top:26px;padding:0 20px;background:var(--ink);color:var(--paper);border:1px solid var(--ink);border-radius:2px;font-weight:600;font-size:13px;letter-spacing:.08em;text-transform:uppercase;text-decoration:none;transition:background .25s,border-color .25s}
+  a:hover,a:focus-visible{background:var(--signal);border-color:var(--signal);outline:none}
+  @media (prefers-reduced-motion:reduce){h1 span{animation:none!important}}
+</style>
+</head>
+<body>
+<main>
+  <p class="eyebrow">Geofence breached · Dhiraj J S</p>
+  <h1 aria-label="404"><span>4</span><span>0</span><span>4</span></h1>
+  <p class="lead"><b>Waypoint not found.</b> This page does not exist, which suits me fine: 404 is my favourite number and friends call me the 404 guy.</p>
+  <a id="home" href="/">Return to base</a>
+</main>
+<script>
+  // On a GitHub project site the portfolio lives under /repo-name/, so point "home" there when it exists.
+  (function () {
+    var seg = location.pathname.split('/')[1];
+    if (!seg || seg.indexOf('.') !== -1) return;
+    var candidate = '/' + seg + '/';
+    fetch(candidate + 'style.css', { method: 'HEAD' }).then(function (r) { if (r.ok) document.getElementById('home').href = candidate; }).catch(function () {});
+  })();
+</script>
+</body>
+</html>
