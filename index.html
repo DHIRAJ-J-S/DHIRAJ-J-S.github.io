@@ -14,7 +14,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,400..900&family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans:wght@400;500;600&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="style.css?v=9">
+<link rel="stylesheet" href="style.css?v=10">
 <script type="importmap">
 { "imports": {
   "three": "https://cdn.jsdelivr.net/npm/three@0.187.0/build/three.webgpu.min.js",
@@ -170,6 +170,9 @@
           <h3>Graphics <kbd>G</kbd></h3>
           <div class="seg" id="gfx"><button type="button" data-q="ultra">Ultra</button><button type="button" data-q="high">High</button><button type="button" data-q="medium">Medium</button><button type="button" data-q="low">Low</button></div>
           <p class="muted">Ultra adds ambient occlusion and the full 150,000 grass blades. Resolution adapts by itself if frames run slow.</p>
+          <h3>Renderer</h3>
+          <div class="seg" id="rnd"><button type="button" data-r="webgl">WebGL · smooth</button><button type="button" data-r="webgpu">WebGPU · sharper</button></div>
+          <p class="muted" id="rndNote">WebGPU can look better on a strong GPU but may lag on some machines. Switching reloads the page.</p>
           <h3>Sound <kbd>N</kbd></h3>
           <div class="seg" id="snd"><button type="button" data-s="on">On</button><button type="button" data-s="off">Off</button></div>
           <h3>Ground-station voice</h3>
@@ -505,19 +508,19 @@
   </footer>
 </div>
 
-<script src="site.js?v=9"></script>
-<script src="js/terrain.js?v=9"></script>
-<script src="js/audio.js?v=9"></script>
-<script src="js/physics.js?v=9"></script>
-<script src="js/flight.js?v=9"></script>
-<script src="js/textures.js?v=9"></script>
-<script src="js/kit.js?v=9"></script>
-<script src="js/model-drone.js?v=9"></script>
-<script src="js/nature.js?v=9"></script>
-<script src="js/places-a.js?v=9"></script>
-<script src="js/places-b.js?v=9"></script>
-<script src="js/extras.js?v=9"></script>
-<script src="js/world.js?v=9"></script>
-<script src="js/game.js?v=9"></script>
+<script src="site.js?v=10"></script>
+<script src="js/terrain.js?v=10"></script>
+<script src="js/audio.js?v=10"></script>
+<script src="js/physics.js?v=10"></script>
+<script src="js/flight.js?v=10"></script>
+<script src="js/textures.js?v=10"></script>
+<script src="js/kit.js?v=10"></script>
+<script src="js/model-drone.js?v=10"></script>
+<script src="js/nature.js?v=10"></script>
+<script src="js/places-a.js?v=10"></script>
+<script src="js/places-b.js?v=10"></script>
+<script src="js/extras.js?v=10"></script>
+<script src="js/world.js?v=10"></script>
+<script src="js/game.js?v=10"></script>
 </body>
 </html>

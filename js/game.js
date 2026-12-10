@@ -548,6 +548,14 @@
   $$('#snd button').forEach((b) => b.addEventListener('click', () => setSound(b.getAttribute('data-s') === 'on')));
   $$('#voc button').forEach((b) => b.addEventListener('click', () => setVoice(b.getAttribute('data-s') === 'on')));
   $$('#gfx button').forEach((b) => b.addEventListener('click', () => { b.blur(); chooseQuality(b.getAttribute('data-q')); }));
+  $$('#rnd button').forEach((b) => b.addEventListener('click', () => {
+    const want = b.getAttribute('data-r');
+    if (want === 'webgpu' && !navigator.gpu) { toast('This browser has no WebGPU'); return; }
+    if ((want === 'webgpu') === (backendName === 'WebGPU')) return;
+    const u = new URL(location.href); u.searchParams.delete('webgl'); u.searchParams.delete('webgpu');
+    if (want === 'webgl') u.searchParams.set('webgl', '');
+    location.href = u.href.replace('webgl=', 'webgl');
+  }));
   $('#startBtn').addEventListener('click', takeOff);
   $('#panelClose').addEventListener('click', takeOff); $('#panelTakeoff').addEventListener('click', takeOff);
   landBtn.addEventListener('click', () => { if (prompt) prompt.run(); });
@@ -854,6 +862,8 @@
     $$('#voc button').forEach((b) => b.classList.toggle('on', (b.getAttribute('data-s') === 'on') === A.isVoice()));
     updateStats(); resize();
     ready = true;
+    $$('#rnd button').forEach((b) => b.classList.toggle('on', (b.getAttribute('data-r') === 'webgpu') === (backendName === 'WebGPU')));
+    if (!navigator.gpu) { const wb = document.querySelector('#rnd [data-r=webgpu]'); wb.disabled = true; wb.style.opacity = '.4'; document.getElementById('rndNote').textContent = 'This browser has no WebGPU, so the game runs on WebGL.'; }
     bootLine.firstElementChild.textContent = 'World loaded · ' + backendName + ' · physics on'; bootLine.lastElementChild.textContent = 'OK';
     $('#startBtn').disabled = false;
     if (Site.mode() === 'game') start();
