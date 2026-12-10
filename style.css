@@ -408,3 +408,10 @@ table.keys td:first-child{width:46%;white-space:nowrap;font:500 12px/1.6 var(--m
   .modechip b{font-size:13px}
   .modechip em{display:none}
 }
+
+/* gamepad buttons in hints: round for face buttons, a pill for Start and Select */
+kbd.pad{border-radius:50%;min-width:22px;height:22px;padding:0;display:inline-grid;place-items:center}
+kbd.pad.wide{border-radius:999px;padding:0 8px;width:auto}
+.modechip kbd.pad{border-radius:50%}
+.modechip kbd.pad.wide{border-radius:999px;width:auto;padding:0 8px;font-size:11px}
+.hint b{font-weight:600}

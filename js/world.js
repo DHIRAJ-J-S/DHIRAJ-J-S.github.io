@@ -162,7 +162,7 @@
         tok.position.set(x, y + 5.6, z); scene.add(tok);
         anims.push((t) => { tok.rotation.y = t * 0.8 + i * 2; tok.position.y = y + 5.6 + Math.sin(t * 1.8 + i) * 0.4; });
         Ph.fixed({ s: 'cyl', a: 0.8, b: 1.6, p: [x, y + 0.8, z] });
-        W.kiosks.push({ x: x, z: z, key: 'link:' + d[0], html: d[1] + ' <kbd>Space</kbd>', run() { if (d[4].indexOf('mailto:') === 0) location.href = d[4]; else window.open(d[4], '_blank', 'noopener'); } });
+        W.kiosks.push({ x: x, z: z, key: 'link:' + d[0], html: d[1] + ' <kbd data-k="Space">Space</kbd>', run() { if (d[4].indexOf('mailto:') === 0) location.href = d[4]; else window.open(d[4], '_blank', 'noopener'); } });
       });
     }
 

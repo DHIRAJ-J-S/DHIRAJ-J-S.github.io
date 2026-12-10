@@ -14,7 +14,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,400..900&family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans:wght@400;500;600&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="style.css?v=8">
+<link rel="stylesheet" href="style.css?v=9">
 <script type="importmap">
 { "imports": {
   "three": "https://cdn.jsdelivr.net/npm/three@0.187.0/build/three.webgpu.min.js",
@@ -44,8 +44,8 @@
       <div><span>MODE</span><b id="rMode">LOITER</b></div>
     </div>
     <div id="race" hidden></div>
-    <button type="button" class="btn btn-plate logbtn" id="menuBtn" title="Controls, achievements and settings (P)">Menu <kbd>P</kbd></button>
-    <button type="button" class="modechip" id="modeBtn" title="Switch flight mode (M)"><kbd>M</kbd><span><b id="modeName">Easy</b><em>mode · press M to switch</em></span></button>
+    <button type="button" class="btn btn-plate logbtn" id="menuBtn" title="Controls, achievements and settings (P)">Menu <kbd data-k="P">P</kbd></button>
+    <button type="button" class="modechip" id="modeBtn" title="Switch flight mode (M)"><kbd data-k="M">M</kbd><span><b id="modeName">Easy</b><em id="modeHelp">mode · press M to switch</em></span></button>
     <button type="button" class="btn btn-plate skip" data-action="classic">Skip game <span>→ Classic view</span></button>
     <div id="labels" aria-hidden="true"></div>
     <nav id="missions" aria-label="Waypoints (select to auto-fly)"></nav>
@@ -81,7 +81,7 @@
         <button type="button" class="btn btn-line" data-action="classic">Skip game → Classic view</button>
         <button type="button" class="btn btn-line" id="bootControls">Controls</button>
       </div>
-      <p class="boot-keys"><b>Fly</b> W S, A D, or drag · <b>Land</b> Space · <b>Arm</b> R · <b>Look</b> I J K L · <b>Menu</b> P<br><b>Modes</b> M cycles Easy, Pilot and Acro · <b>Gamepad</b> Mode 2 sticks · sound on</p>
+      <p class="boot-keys" id="bootKeys"><b>Fly</b> W S, A D, or drag · <b>Land</b> Space · <b>Arm</b> R · <b>Look</b> I J K L · <b>Menu</b> P<br><b>Modes</b> M cycles Easy, Pilot and Acro · <b>Gamepad</b> Mode 2 sticks · sound on</p>
     </div>
   </div>
 
@@ -505,19 +505,19 @@
   </footer>
 </div>
 
-<script src="site.js?v=8"></script>
-<script src="js/terrain.js?v=8"></script>
-<script src="js/audio.js?v=8"></script>
-<script src="js/physics.js?v=8"></script>
-<script src="js/flight.js?v=8"></script>
-<script src="js/textures.js?v=8"></script>
-<script src="js/kit.js?v=8"></script>
-<script src="js/model-drone.js?v=8"></script>
-<script src="js/nature.js?v=8"></script>
-<script src="js/places-a.js?v=8"></script>
-<script src="js/places-b.js?v=8"></script>
-<script src="js/extras.js?v=8"></script>
-<script src="js/world.js?v=8"></script>
-<script src="js/game.js?v=8"></script>
+<script src="site.js?v=9"></script>
+<script src="js/terrain.js?v=9"></script>
+<script src="js/audio.js?v=9"></script>
+<script src="js/physics.js?v=9"></script>
+<script src="js/flight.js?v=9"></script>
+<script src="js/textures.js?v=9"></script>
+<script src="js/kit.js?v=9"></script>
+<script src="js/model-drone.js?v=9"></script>
+<script src="js/nature.js?v=9"></script>
+<script src="js/places-a.js?v=9"></script>
+<script src="js/places-b.js?v=9"></script>
+<script src="js/extras.js?v=9"></script>
+<script src="js/world.js?v=9"></script>
+<script src="js/game.js?v=9"></script>
 </body>
 </html>

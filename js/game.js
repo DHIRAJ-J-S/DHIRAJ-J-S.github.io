@@ -141,10 +141,7 @@
     flightMode = m;
     el.mode.textContent = FNAME[m]; $('#modeName').textContent = FLABEL[m];
     const mb = $('#modeBtn'); mb.classList.remove('pulse'); void mb.offsetWidth; mb.classList.add('pulse');
-    el.hint.innerHTML = m === 'loiter'
-      ? '<kbd>W</kbd><kbd>S</kbd> fly <kbd>A</kbd><kbd>D</kbd> turn <kbd>Space</kbd> land <kbd>M</kbd> mode <kbd>P</kbd> menu'
-      : '<kbd>W</kbd><kbd>S</kbd> throttle <kbd>A</kbd><kbd>D</kbd> yaw <kbd>↑</kbd><kbd>↓</kbd><kbd>←</kbd><kbd>→</kbd> pitch, roll <kbd>R</kbd> arm <kbd>P</kbd> menu';
-    el.hint.classList.remove('gone'); moved = false; F.d.altHold = F.d.y;
+    setHint(); el.hint.classList.remove('gone'); moved = false; F.d.altHold = F.d.y;
     if (!quiet) {
       A.play('mode', { n: FMODES.indexOf(m) }); A.say('Mode changed to ' + FNAME[m].toLowerCase());
       toast(m === 'loiter' ? 'Easy mode (Loiter): speed and height are held for you' : m === 'althold' ? 'Pilot mode (Alt Hold): you fly lean angle and climb rate' : 'Acro: rate mode, raw throttle, nothing levels the drone. Good luck.');
@@ -215,7 +212,7 @@
     setTarget(null); $('#flash').classList.remove('go'); void $('#flash').offsetWidth; $('#flash').classList.add('go');
     toast(why + ' Respawned at the last safe position.');
   }
-  function setPrompt(pr) { if ((pr && pr.key) === (prompt && prompt.key)) return; prompt = pr; landBtn.hidden = !pr; if (pr) landBtn.innerHTML = pr.html; }
+  function setPrompt(pr) { if ((pr && pr.key) === (prompt && prompt.key)) return; prompt = pr; landBtn.hidden = !pr; if (pr) { landBtn.innerHTML = pr.html; relabel(landBtn); } }
 
   // ---------- Gate Run ----------
   function raceUi() {
@@ -250,7 +247,8 @@
     el.mzHud.hidden = !mz.active;
     if (!mz.active) return;
     el.mzPhase.textContent = !run ? 'MANUAL · drive to the white box' : run.phase === 'explore' ? 'DRY RUN · left-hand rule' : run.phase === 'reduce' ? 'REDUCED · ' + run.raw + ' turns down to ' + run.path.length : 'FINAL RUN · replaying ' + run.path.length + ' turns';
-    el.mzPath.innerHTML = run ? run.path.map((c, i) => (run.phase === 'replay' && i < run.idx ? '<s>' + c + '</s>' : c)).join(' ') + (run.note ? ' <b>' + run.note + '</b>' : '') : 'Press <kbd>X</kbd> and the robot solves it';
+    el.mzPath.innerHTML = run ? run.path.map((c, i) => (run.phase === 'replay' && i < run.idx ? '<s>' + c + '</s>' : c)).join(' ') + (run.note ? ' <b>' + run.note + '</b>' : '') : 'Press <kbd data-k="X">X</kbd> and the robot solves it';
+    relabel(el.mzPath);
   }
   function resetBot() {
     const mz = W.maze, b = mz.bot, s = mz.cell(0, 0);
@@ -261,7 +259,7 @@
     if (mode !== 'fly') return;
     const mz = W.maze;
     mode = 'rover'; mz.active = true; mz.t = 0; mz.run = null; mz.usedAuto = false; resetBot(); mz.camYaw = mz.bot.yaw;
-    setTarget(null); setPrompt({ key: 'maze-auto', html: 'Let the robot solve it <kbd>X</kbd>', run: mazeAuto });
+    setTarget(null); setPrompt({ key: 'maze-auto', html: 'Let the robot solve it <kbd data-k="X">X</kbd>', run: mazeAuto });
     raceUi(); mazeHud(); toast('Maze Run: W S drive, A D steer. X runs the solver, Esc exits.');
   }
   function exitMaze() { if (mode !== 'rover') return; const mz = W.maze; mz.active = false; mz.run = null; mz.bot.speed = 0; A.robot(0); mode = 'fly'; setPrompt(null); raceUi(); mazeHud(); }
@@ -409,6 +407,41 @@
     mapImg = cv;
   }
 
+  // ---------- key hints follow the device you are using: keyboard, or a gamepad (Xbox-style labels) ----------
+  let device = 'kb';
+  const KEYS = { Space: ['Space', 'A'], M: ['M', 'Y'], P: ['P', 'Select'], R: ['R', 'Start'], X: ['X', 'X'], H: ['H', 'X'], Esc: ['Esc', 'B'] };
+  const kk = (n) => '<kbd data-k="' + n + '">' + n + '</kbd>';
+  function relabel(root) {
+    const pad = device === 'pad';
+    Array.prototype.forEach.call((root || document).querySelectorAll('kbd[data-k]'), (k) => {
+      const lab = KEYS[k.getAttribute('data-k')]; if (!lab) return;
+      const t = lab[pad ? 1 : 0]; k.textContent = t;
+      k.classList.toggle('pad', pad); k.classList.toggle('wide', pad && t.length > 1);
+    });
+  }
+  function setHint() {
+    const pad = device === 'pad', easy = flightMode === 'loiter';
+    el.hint.innerHTML = pad
+      ? (easy ? '<b>Left stick</b> fly ' + kk('Space') + ' land ' + kk('M') + ' mode ' + kk('P') + ' menu'
+              : '<b>Left stick</b> throttle, yaw <b>Right stick</b> pitch, roll ' + kk('R') + ' arm ' + kk('P') + ' menu')
+      : (easy ? '<kbd>W</kbd><kbd>S</kbd> fly <kbd>A</kbd><kbd>D</kbd> turn ' + kk('Space') + ' land ' + kk('M') + ' mode ' + kk('P') + ' menu'
+              : '<kbd>W</kbd><kbd>S</kbd> throttle <kbd>A</kbd><kbd>D</kbd> yaw <kbd>↑</kbd><kbd>↓</kbd><kbd>←</kbd><kbd>→</kbd> pitch, roll ' + kk('R') + ' arm ' + kk('P') + ' menu');
+    relabel(el.hint);
+  }
+  function setDevice(dv) {
+    if (dv === device) return;
+    device = dv;
+    const pad = dv === 'pad';
+    $('#modeHelp').textContent = 'mode · press ' + (pad ? 'Y' : 'M') + ' to switch';
+    $('#modeBtn').title = 'Switch flight mode (' + (pad ? 'Y' : 'M') + ')';
+    $('#menuBtn').title = 'Controls, achievements and settings (' + (pad ? 'Select' : 'P') + ')';
+    $('#bootKeys').innerHTML = pad
+      ? '<b>Fly</b> left stick · <b>Land</b> A · <b>Arm</b> Start · <b>Look</b> D-pad · <b>Menu</b> Select<br><b>Modes</b> Y cycles Easy, Pilot and Acro · <b>Pilot</b> left stick throttle and yaw, right stick pitch and roll'
+      : bootKeysKb;
+    setHint(); relabel(document);
+  }
+  const bootKeysKb = $('#bootKeys').innerHTML;
+
   // ---------- input ----------
   const KEYMAP = { ' ': 'Space', Spacebar: 'Space' }; 'wasdqeijklrmhgnpx'.split('').forEach((k) => { KEYMAP[k] = KEYMAP[k.toUpperCase()] = 'Key' + k.toUpperCase(); });
   const HOLD = {}; 'ArrowUp ArrowDown ArrowLeft ArrowRight KeyW KeyA KeyS KeyD KeyQ KeyE KeyI KeyJ KeyK KeyL'.split(' ').forEach((k) => { HOLD[k] = 1; });
@@ -416,7 +449,7 @@
   window.addEventListener('keydown', (e) => {
     if (Site.mode() !== 'game' || e.ctrlKey || e.metaKey || e.altKey) return;
     const code = keyCode(e);
-    A.unlock();
+    A.unlock(); setDevice('kb');
     if (code === 'Escape') { if (paused) closeMenu(); else if (mode === 'landed') takeOff(); else if (mode === 'rover') exitMaze(); return; }
     if (code === 'KeyP' && mode !== 'menu' && !e.repeat) { if (paused) closeMenu(); else openMenu('controls'); return; }
     if (paused || (mode !== 'fly' && mode !== 'rover' && mode !== 'landing')) return;
@@ -458,6 +491,7 @@
     gp.on = true; gp.lx = dead(g.axes[0] || 0); gp.ly = dead(g.axes[1] || 0); gp.rx = dead(g.axes[2] || 0); gp.ry = dead(g.axes[3] || 0);
     if (gp.id !== g.id) { gp.id = g.id; $('#padState').textContent = 'Connected: ' + g.id; }
     if (!gp.seen) { gp.seen = true; toast('Gamepad connected. Sticks are Mode 2. Press Select for the controls menu.'); }
+    if (gp.lx || gp.ly || gp.rx || gp.ry || g.buttons.some((b) => b && b.pressed)) setDevice('pad');
     const dn = (i) => !!(g.buttons[i] && g.buttons[i].pressed), edge = (i) => { const v = dn(i), e = v && !gp.prev[i]; gp.prev[i] = v; return e; };
     const a = edge(0), b = edge(1), x = edge(2), y = edge(3), sel = edge(8), st = edge(9);
     if (a || st || sel) A.unlock();
@@ -645,12 +679,12 @@
     } else padTimer = 0;
     if (!autopilot) {
       const p = W.payload, c = p.crate.position, mz = W.maze;
-      if (best && d.armed) pr = { key: 'pad:' + best.id, html: 'Land at ' + best.num + ' ' + best.name + ' <kbd>Space</kbd>', run: () => beginLanding(best) };
+      if (best && d.armed) pr = { key: 'pad:' + best.id, html: 'Land at ' + best.num + ' ' + best.name + ' <kbd data-k="Space">Space</kbd>', run: () => beginLanding(best) };
       else if (!best) for (let i = 0; i < W.kiosks.length; i++) if (Math.hypot(W.kiosks[i].x - d.x, W.kiosks[i].z - d.z) < 7.5) { pr = W.kiosks[i]; break; }
-      if (!pr && Math.hypot(mz.cx - d.x, mz.cz - d.z) < mz.half + 9) pr = { key: 'maze', html: 'Drive the maze robot <kbd>Space</kbd>', run: startMaze };
-      if (!pr && p.state === 'idle' && Math.hypot(c.x - d.x, c.z - d.z) < 7 && d.y > c.y) pr = { key: 'pickup', html: 'Pick up the payload <kbd>Space</kbd>', run: pickUp };
-      if (!pr && !d.armed) pr = { key: 'arm', html: 'Arm motors <kbd>R</kbd>', run: toggleArm };
-      if (p.state === 'carry') pr = { key: 'drop', html: 'Release payload <kbd>Space</kbd>', run: release };
+      if (!pr && Math.hypot(mz.cx - d.x, mz.cz - d.z) < mz.half + 9) pr = { key: 'maze', html: 'Drive the maze robot <kbd data-k="Space">Space</kbd>', run: startMaze };
+      if (!pr && p.state === 'idle' && Math.hypot(c.x - d.x, c.z - d.z) < 7 && d.y > c.y) pr = { key: 'pickup', html: 'Pick up the payload <kbd data-k="Space">Space</kbd>', run: pickUp };
+      if (!pr && !d.armed) pr = { key: 'arm', html: 'Arm motors <kbd data-k="R">R</kbd>', run: toggleArm };
+      if (p.state === 'carry') pr = { key: 'drop', html: 'Release payload <kbd data-k="Space">Space</kbd>', run: release };
     }
     if (mode === 'fly') setPrompt(pr);
   }
